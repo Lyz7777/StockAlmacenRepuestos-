@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -68,7 +69,10 @@ public class ProductoService {
                 .descripcion(dto.getDescripcion())
                 .marca(dto.getMarca())
                 .modeloCompatible(dto.getModeloCompatible())
+                .modelosCompatibles(dto.getModelosCompatibles())
                 .precioVenta(dto.getPrecioVenta())
+                .precioCompra(dto.getPrecioCompra() != null ? dto.getPrecioCompra() : BigDecimal.ZERO)
+                .unidad(dto.getUnidad())
                 .stockActual(dto.getStockActual() != null ? dto.getStockActual() : 0)
                 .stockMinimo(dto.getStockMinimo() != null ? dto.getStockMinimo() : 5)
                 .fechaIngreso(LocalDate.now())
@@ -111,7 +115,10 @@ public class ProductoService {
         producto.setDescripcion(dto.getDescripcion());
         producto.setMarca(dto.getMarca());
         producto.setModeloCompatible(dto.getModeloCompatible());
+        producto.setModelosCompatibles(dto.getModelosCompatibles());
         producto.setPrecioVenta(dto.getPrecioVenta());
+        producto.setPrecioCompra(dto.getPrecioCompra() != null ? dto.getPrecioCompra() : BigDecimal.ZERO);
+        producto.setUnidad(dto.getUnidad());
         producto.setStockMinimo(dto.getStockMinimo());
         producto.setUbicacion(dto.getUbicacion());
         producto.setImagenUrl(dto.getImagenUrl());
@@ -282,7 +289,10 @@ public class ProductoService {
                 .descripcion(producto.getDescripcion())
                 .marca(producto.getMarca())
                 .modeloCompatible(producto.getModeloCompatible())
+                .modelosCompatibles(producto.getModelosCompatibles())
                 .precioVenta(producto.getPrecioVenta())
+                .precioCompra(producto.getPrecioCompra())
+                .unidad(producto.getUnidad())
                 .stockActual(producto.getStockActual())
                 .stockMinimo(producto.getStockMinimo())
                 .fechaIngreso(producto.getFechaIngreso())

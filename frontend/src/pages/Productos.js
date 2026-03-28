@@ -1,270 +1,134 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  InputAdornment,
-  IconButton,
-  Chip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  CircularProgress,
-  Alert,
-} from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
-import {
-  Add as AddIcon,
-  Search as SearchIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-  Visibility as ViewIcon,
-  Warning as WarningIcon,
-} from '@mui/icons-material';
-import toast from 'react-hot-toast';
-import { productoService } from '../services/api';
+﻿import React, { useEffect, useMemo, useState } from 'react';
+import { App, Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography } from 'antd';
+import { categoriaService, productoService, proveedorService } from '../services/api';
+
+const stockTag = (stock, min) => {
+  if (stock <= 0) return <Tag color="red">Agotado</Tag>;
+  if (stock <= min) return <Tag color="orange">Stock bajo</Tag>;
+  return <Tag color="green">Disponible</Tag>;
+};
 
 const Productos = () => {
-  const navigate = useNavigate();
+  const { message } = App.useApp();
+  const [loading, setLoading] = useState(false);
   const [productos, setProductos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchText, setSearchText] = useState('');
-  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 20 });
-  const [totalRows, setTotalRows] = useState(0);
-  const [deleteDialog, setDeleteDialog] = useState({ open: false, producto: null });
+  const [categorias, setCategorias] = useState([]);
+  const [proveedores, setProveedores] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [modelosText, setModelosText] = useState('');
+  const [form] = Form.useForm();
 
-  const fetchProductos = async () => {
+  const cargar = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const response = await productoService.listar(
-        paginationModel.page,
-        paginationModel.pageSize,
-        'nombre',
-        'ASC'
-      );
-      setProductos(response.data.content);
-      setTotalRows(response.data.totalElements);
-    } catch (error) {
-      toast.error('Error al cargar productos');
-      console.error(error);
+      const [prods, cats, provs] = await Promise.all([
+        productoService.listar(0, 200),
+        categoriaService.listar(),
+        proveedorService.listar()
+      ]);
+      setProductos(prods.data.content || []);
+      setCategorias(cats.data || []);
+      setProveedores(provs.data || []);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchProductos();
-  }, [paginationModel]);
+    cargar();
+  }, []);
 
-  const handleSearch = async () => {
-    if (!searchText.trim()) {
-      fetchProductos();
-      return;
-    }
-    try {
-      setLoading(true);
-      const response = await productoService.busquedaGeneral(searchText);
-      setProductos(response.data);
-      setTotalRows(response.data.length);
-    } catch (error) {
-      toast.error('Error en la búsqueda');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const margin = useMemo(() => {
+    const pc = Number(form.getFieldValue('precioCompra') || 0);
+    const pv = Number(form.getFieldValue('precioVenta') || 0);
+    if (!pc || !pv) return 0;
+    return ((pv - pc) / pc) * 100;
+  }, [form.getFieldValue('precioCompra'), form.getFieldValue('precioVenta')]);
 
-  const handleDelete = async () => {
-    try {
-      await productoService.eliminar(deleteDialog.producto.codigoBarras);
-      toast.success('Producto eliminado correctamente');
-      setDeleteDialog({ open: false, producto: null });
-      fetchProductos();
-    } catch (error) {
-      toast.error('Error al eliminar producto');
+  const guardar = async () => {
+    const values = await form.validateFields();
+    const payload = {
+      ...values,
+      modelosCompatibles: values.modelosCompatibles?.join(',') || '',
+      precioCompra: Number(values.precioCompra || 0),
+      precioVenta: Number(values.precioVenta || 0)
+    };
+    if (editing) {
+      await productoService.actualizar(editing.codigoBarras, payload);
+      message.success('Producto actualizado');
+    } else {
+      await productoService.crear(payload);
+      message.success('Producto creado');
     }
+    setOpen(false);
+    setEditing(null);
+    form.resetFields();
+    setModelosText('');
+    cargar();
   };
 
   const columns = [
+    { title: 'Codigo', dataIndex: 'codigoBarras' },
+    { title: 'Nombre', dataIndex: 'nombre' },
+    { title: 'Categoria', dataIndex: 'categoriaNombre' },
+    { title: 'Marca', dataIndex: 'marca' },
+    { title: 'Unidad', dataIndex: 'unidad' },
+    { title: 'Precio venta', render: (_, row) => `$ ${Number(row.precioVenta || 0).toLocaleString('es-CO')}` },
+    { title: 'Stock', render: (_, row) => <Space>{row.stockActual} {stockTag(row.stockActual, row.stockMinimo)}</Space> },
     {
-      field: 'codigoBarras',
-      headerName: 'Código',
-      width: 140,
-      renderCell: (params) => (
-        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-          {params.value}
-        </Typography>
+      title: 'Acciones',
+      render: (_, row) => (
+        <Space>
+          <Button onClick={() => {
+            setEditing(row);
+            form.setFieldsValue({
+              ...row,
+              modelosCompatibles: row.modelosCompatibles ? row.modelosCompatibles.split(',').map((m) => m.trim()).filter(Boolean) : []
+            });
+            setOpen(true);
+          }}>Editar</Button>
+          <Button danger onClick={async () => { await productoService.eliminar(row.codigoBarras); await cargar(); }}>Eliminar</Button>
+        </Space>
       )
-    },
-    {
-      field: 'nombre',
-      headerName: 'Nombre',
-      flex: 1,
-      minWidth: 200,
-    },
-    {
-      field: 'categoriaNombre',
-      headerName: 'Categoría',
-      width: 130,
-    },
-    {
-      field: 'marca',
-      headerName: 'Marca',
-      width: 120,
-    },
-    {
-      field: 'precioVenta',
-      headerName: 'Precio',
-      width: 100,
-      renderCell: (params) => `$${params.value?.toFixed(2)}`
-    },
-    {
-      field: 'stockActual',
-      headerName: 'Stock',
-      width: 100,
-      renderCell: (params) => {
-        const row = params.row;
-        let color = 'success';
-        if (row.stockActual === 0) color = 'error';
-        else if (row.stockActual <= row.stockMinimo) color = 'warning';
-
-        return (
-          <Chip
-            label={params.value}
-            size="small"
-            color={color}
-            icon={row.stockActual <= row.stockMinimo ? <WarningIcon /> : null}
-          />
-        );
-      }
-    },
-    {
-      field: 'stockMinimo',
-      headerName: 'Mínimo',
-      width: 80,
-    },
-    {
-      field: 'proveedorNombre',
-      headerName: 'Proveedor',
-      width: 150,
-    },
-    {
-      field: 'acciones',
-      headerName: 'Acciones',
-      width: 150,
-      sortable: false,
-      renderCell: (params) => (
-        <Box>
-          <IconButton
-            size="small"
-            color="primary"
-            onClick={() => navigate(`/productos/editar/${params.row.codigoBarras}`)}
-          >
-            <EditIcon />
-          </IconButton>
-          <IconButton
-            size="small"
-            color="error"
-            onClick={() => setDeleteDialog({ open: true, producto: params.row })}
-          >
-            <DeleteIcon />
-          </IconButton>
-        </Box>
-      ),
-    },
+    }
   ];
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Productos
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate('/productos/nuevo')}
-        >
-          Nuevo Producto
-        </Button>
-      </Box>
-
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <TextField
-            size="small"
-            placeholder="Buscar por nombre, código, marca..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            sx={{ flexGrow: 1 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
-          />
-          <Button variant="contained" onClick={handleSearch}>
-            Buscar
-          </Button>
-          <Button
-            variant="outlined"
-            onClick={() => navigate('/productos/busqueda')}
-          >
-            Búsqueda Avanzada
-          </Button>
-        </Box>
-      </Paper>
-
-      <Paper sx={{ height: 600 }}>
-        <DataGrid
-          rows={productos}
-          columns={columns}
-          getRowId={(row) => row.codigoBarras}
-          loading={loading}
-          paginationModel={paginationModel}
-          onPaginationModelChange={setPaginationModel}
-          pageSizeOptions={[10, 20, 50]}
-          rowCount={totalRows}
-          paginationMode="server"
-          disableRowSelectionOnClick
-          localeText={{
-            noRowsLabel: 'No hay productos',
-            MuiTablePagination: {
-              labelRowsPerPage: 'Filas por página:',
-            },
-          }}
-        />
-      </Paper>
-
-      {/* Diálogo de confirmación de eliminación */}
-      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, producto: null })}>
-        <DialogTitle>Confirmar Eliminación</DialogTitle>
-        <DialogContent>
-          <Typography>
-            ¿Está seguro de eliminar el producto "{deleteDialog.producto?.nombre}"?
-          </Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-            Esta acción no se puede deshacer.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleteDialog({ open: false, producto: null })}>
-            Cancelar
-          </Button>
-          <Button onClick={handleDelete} color="error" variant="contained">
-            Eliminar
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+    <>
+      <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 12 }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>Productos</Typography.Title>
+        <Button type="primary" onClick={() => { setEditing(null); form.resetFields(); setOpen(true); }}>Nuevo producto</Button>
+      </Space>
+      <Table rowKey="codigoBarras" loading={loading} dataSource={productos} columns={columns} />
+      <Modal open={open} title={editing ? 'Editar producto' : 'Nuevo producto'} onCancel={() => setOpen(false)} onOk={guardar} width={900}>
+        <Form layout="vertical" form={form}>
+          <Space style={{ display: 'flex' }}>
+            <Form.Item name="codigoBarras" label="Codigo de barras" rules={[{ required: true }]}><Input /></Form.Item>
+            <Form.Item name="codigoInterno" label="Codigo interno"><Input /></Form.Item>
+            <Form.Item name="unidad" label="Unidad"><Select options={[{ value: 'unidad' }, { value: 'litro' }, { value: 'par' }, { value: 'kit' }]} /></Form.Item>
+          </Space>
+          <Form.Item name="nombre" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="descripcion" label="Descripcion"><Input.TextArea rows={2} /></Form.Item>
+          <Space style={{ display: 'flex' }}>
+            <Form.Item name="marca" label="Marca"><Input /></Form.Item>
+            <Form.Item name="categoriaId" label="Categoria"><Select options={categorias.map((c) => ({ value: c.id, label: c.nombre }))} /></Form.Item>
+            <Form.Item name="proveedorId" label="Proveedor"><Select options={proveedores.map((p) => ({ value: p.id, label: p.nombre }))} /></Form.Item>
+          </Space>
+          <Form.Item name="modelosCompatibles" label="Modelos compatibles (Enter para agregar)">
+            <Select mode="tags" tokenSeparators={[',']} value={form.getFieldValue('modelosCompatibles')} onSearch={setModelosText} searchValue={modelosText} onInputKeyDown={(e) => { if (e.key === 'Enter') setModelosText(''); }} />
+          </Form.Item>
+          <Space style={{ display: 'flex' }}>
+            <Form.Item name="precioCompra" label="Precio compra"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="precioVenta" label="Precio venta"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="stockActual" label="Stock actual"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="stockMinimo" label="Stock minimo"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+          </Space>
+          <Typography.Text type="secondary">Margen estimado: {Number.isFinite(margin) ? margin.toFixed(2) : '0.00'}%</Typography.Text>
+        </Form>
+      </Modal>
+    </>
   );
 };
 
 export default Productos;
-

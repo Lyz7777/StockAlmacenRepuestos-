@@ -35,7 +35,13 @@ public class VentaController {
     @Operation(summary = "Listar todas las ventas con paginación")
     public ResponseEntity<Page<VentaDTO>> listarTodas(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        if (desde != null || hasta != null) {
+            List<VentaDTO> ventas = ventaService.listarVentasPorRangoOpcional(desde, hasta);
+            return ResponseEntity.ok(new org.springframework.data.domain.PageImpl<>(ventas));
+        }
         return ResponseEntity.ok(ventaService.listarTodas(page, size));
     }
 
@@ -68,6 +74,12 @@ public class VentaController {
     @PostMapping("/{id}/cancelar")
     @Operation(summary = "Cancelar una venta y devolver stock")
     public ResponseEntity<VentaDTO> cancelarVenta(@PathVariable Long id) {
+        return ResponseEntity.ok(ventaService.cancelarVenta(id));
+    }
+
+    @PutMapping("/{id}/anular")
+    @Operation(summary = "Anular una venta y devolver stock")
+    public ResponseEntity<VentaDTO> anularVenta(@PathVariable Long id) {
         return ResponseEntity.ok(ventaService.cancelarVenta(id));
     }
 

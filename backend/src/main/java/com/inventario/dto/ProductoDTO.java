@@ -31,12 +31,21 @@ public class ProductoDTO {
     @Size(max = 200, message = "El modelo compatible no puede exceder 200 caracteres")
     private String modeloCompatible;
 
+    @Size(max = 2000, message = "Los modelos compatibles no pueden exceder 2000 caracteres")
+    private String modelosCompatibles;
+
     private Long categoriaId;
     private String categoriaNombre;
 
     @NotNull(message = "El precio de venta es obligatorio")
     @DecimalMin(value = "0.0", inclusive = true, message = "El precio debe ser mayor o igual a 0")
     private BigDecimal precioVenta;
+
+    @DecimalMin(value = "0.0", inclusive = true, message = "El precio de compra debe ser mayor o igual a 0")
+    private BigDecimal precioCompra;
+
+    @Size(max = 20, message = "La unidad no puede exceder 20 caracteres")
+    private String unidad;
 
     @NotNull(message = "El stock actual es obligatorio")
     @Min(value = 0, message = "El stock no puede ser negativo")

@@ -1,0 +1,42 @@
+﻿:root {
+  --brand: #1a2744;
+  --accent: #f59e0b;
+  --surface: #ffffff;
+  --bg: #f8f9fa;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 15% 10%, #e8edf7 0%, #f8f9fa 45%, #f2f4f7 100%);
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+.price-big {
+  font-size: clamp(32px, 4.5vw, 64px);
+  font-weight: 800;
+  color: var(--brand);
+  line-height: 1;
+}
+
+.stock-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.page-enter {
+  animation: fadeInUp 300ms ease;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -40,6 +40,12 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.obtenerPorCodigoBarras(codigoBarras));
     }
 
+    @GetMapping("/barcode/{codigo}")
+    @Operation(summary = "Alias de búsqueda por código de barras")
+    public ResponseEntity<ProductoDTO> obtenerPorBarcode(@PathVariable String codigo) {
+        return ResponseEntity.ok(productoService.obtenerPorCodigoBarras(codigo));
+    }
+
     @PostMapping
     @Operation(summary = "Crear un nuevo producto")
     public ResponseEntity<ProductoDTO> crear(@Valid @RequestBody ProductoDTO dto) {
@@ -70,6 +76,12 @@ public class ProductoController {
     @GetMapping("/buscar")
     @Operation(summary = "Búsqueda general de productos para autocompletado")
     public ResponseEntity<List<ProductoDTO>> busquedaGeneral(@RequestParam String texto) {
+        return ResponseEntity.ok(productoService.busquedaGeneral(texto));
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "Alias de búsqueda por nombre con autocompletado")
+    public ResponseEntity<List<ProductoDTO>> buscarPorNombre(@RequestParam("q") String texto) {
         return ResponseEntity.ok(productoService.busquedaGeneral(texto));
     }
 

@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -58,6 +59,14 @@ public class VentaService {
                 .collect(Collectors.toList());
     }
 
+    public List<VentaDTO> listarVentasPorRangoOpcional(LocalDate fechaInicio, LocalDate fechaFin) {
+        LocalDateTime inicio = fechaInicio != null ? fechaInicio.atStartOfDay() : null;
+        LocalDateTime fin = fechaFin != null ? fechaFin.atTime(LocalTime.MAX) : null;
+        return ventaRepository.findByRangoOpcional(inicio, fin).stream()
+                .map(this::convertirADTO)
+                .collect(Collectors.toList());
+    }
+
     public VentaDTO crearVenta(VentaDTO dto) {
         if (dto.getDetalles() == null || dto.getDetalles().isEmpty()) {
             throw new BadRequestException("La venta debe tener al menos un producto");
@@ -67,6 +76,10 @@ public class VentaService {
                 .fechaHora(LocalDateTime.now())
                 .estado(Venta.EstadoVenta.COMPLETADA)
                 .observaciones(dto.getObservaciones())
+            .nombreCliente(dto.getNombreCliente())
+            .telefonoCliente(dto.getTelefonoCliente())
+            .metodoPago(dto.getMetodoPago())
+            .numeroFactura(generarNumeroFactura())
                 .total(BigDecimal.ZERO)
                 .detalles(new ArrayList<>())
                 .build();
@@ -208,8 +221,29 @@ public class VentaService {
                 .total(venta.getTotal())
                 .estado(venta.getEstado().name())
                 .observaciones(venta.getObservaciones())
+                .nombreCliente(venta.getNombreCliente())
+                .telefonoCliente(venta.getTelefonoCliente())
+                .metodoPago(venta.getMetodoPago())
+                .numeroFactura(venta.getNumeroFactura())
                 .detalles(detalles)
                 .build();
+    }
+
+    private String generarNumeroFactura() {
+        String anio = String.valueOf(LocalDate.now().getYear());
+        String prefijo = "FAC-" + anio + "-";
+
+        Optional<String> ultima = ventaRepository.findMaxNumeroFacturaByPrefijo(prefijo);
+        int consecutivo = 1;
+
+        if (ultima.isPresent()) {
+            String[] partes = ultima.get().split("-");
+            if (partes.length == 3) {
+                consecutivo = Integer.parseInt(partes[2]) + 1;
+            }
+        }
+
+        return prefijo + String.format("%04d", consecutivo);
     }
 }
 

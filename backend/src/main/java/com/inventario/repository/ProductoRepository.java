@@ -116,7 +116,8 @@ public interface ProductoRepository extends JpaRepository<Producto, String>, Jpa
            "(LOWER(p.nombre) LIKE LOWER(CONCAT('%', :texto, '%')) OR " +
            "LOWER(p.codigoBarras) LIKE LOWER(CONCAT('%', :texto, '%')) OR " +
            "LOWER(p.codigoInterno) LIKE LOWER(CONCAT('%', :texto, '%')) OR " +
-           "LOWER(p.marca) LIKE LOWER(CONCAT('%', :texto, '%')))")
+            "LOWER(p.marca) LIKE LOWER(CONCAT('%', :texto, '%')) OR " +
+            "LOWER(p.modelosCompatibles) LIKE LOWER(CONCAT('%', :texto, '%')))")
     List<Producto> busquedaGeneral(@Param("texto") String texto, Pageable pageable);
 }
 

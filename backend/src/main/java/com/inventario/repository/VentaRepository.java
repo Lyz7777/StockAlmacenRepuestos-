@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface VentaRepository extends JpaRepository<Venta, Long> {
@@ -56,5 +57,11 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
            "FROM Venta v WHERE v.estado = 'COMPLETADA' AND v.fechaHora BETWEEN :inicio AND :fin " +
            "GROUP BY CAST(v.fechaHora AS date) ORDER BY dia")
     List<Object[]> getVentasDiarias(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
+
+       @Query("SELECT MAX(v.numeroFactura) FROM Venta v WHERE v.numeroFactura LIKE CONCAT(:prefijo, '%')")
+       Optional<String> findMaxNumeroFacturaByPrefijo(@Param("prefijo") String prefijo);
+
+       @Query("SELECT v FROM Venta v WHERE (:inicio IS NULL OR v.fechaHora >= :inicio) AND (:fin IS NULL OR v.fechaHora <= :fin) ORDER BY v.fechaHora DESC")
+       List<Venta> findByRangoOpcional(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
 }
 

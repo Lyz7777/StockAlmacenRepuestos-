@@ -1,17 +1,17 @@
-import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+﻿import React from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Productos from './pages/Productos';
-import ProductoForm from './pages/ProductoForm';
-import Ventas from './pages/Ventas';
 import NuevaVenta from './pages/NuevaVenta';
+import Ventas from './pages/Ventas';
 import Categorias from './pages/Categorias';
 import Proveedores from './pages/Proveedores';
 import Movimientos from './pages/Movimientos';
 import OrdenesCompra from './pages/OrdenesCompra';
 import Reportes from './pages/Reportes';
 import BusquedaAvanzada from './pages/BusquedaAvanzada';
+import ProductoForm from './pages/ProductoForm';
 
 function App() {
   return (
@@ -29,10 +29,10 @@ function App() {
         <Route path="/movimientos" element={<Movimientos />} />
         <Route path="/ordenes-compra" element={<OrdenesCompra />} />
         <Route path="/reportes" element={<Reportes />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
   );
 }
 
 export default App;
-

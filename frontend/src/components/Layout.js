@@ -1,186 +1,97 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+﻿import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
 import {
-  Box,
-  Drawer,
-  AppBar,
-  Toolbar,
-  List,
-  Typography,
-  Divider,
-  IconButton,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Badge,
-  Tooltip,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
-import {
-  Menu as MenuIcon,
-  Dashboard as DashboardIcon,
-  Inventory as InventoryIcon,
-  ShoppingCart as ShoppingCartIcon,
-  Category as CategoryIcon,
-  LocalShipping as LocalShippingIcon,
-  SwapHoriz as SwapHorizIcon,
-  Assessment as AssessmentIcon,
-  Search as SearchIcon,
-  Receipt as ReceiptIcon,
-  Warning as WarningIcon,
-  Add as AddIcon,
-} from '@mui/icons-material';
+  AppstoreOutlined,
+  BarChartOutlined,
+  InboxOutlined,
+  ShopOutlined,
+  ShoppingCartOutlined,
+  SwapOutlined,
+  TagsOutlined,
+  TruckOutlined
+} from '@ant-design/icons';
+import { Badge, Layout as AntLayout, Menu, Space, Typography } from 'antd';
 import { useApp } from '../context/AppContext';
 
-const drawerWidth = 260;
+const { Header, Sider, Content, Footer } = AntLayout;
 
 const menuItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
-  { text: 'Productos', icon: <InventoryIcon />, path: '/productos' },
-  { text: 'Búsqueda Avanzada', icon: <SearchIcon />, path: '/productos/busqueda' },
-  { text: 'Nueva Venta', icon: <AddIcon />, path: '/ventas/nueva' },
-  { text: 'Historial Ventas', icon: <ShoppingCartIcon />, path: '/ventas' },
-  { text: 'Categorías', icon: <CategoryIcon />, path: '/categorias' },
-  { text: 'Proveedores', icon: <LocalShippingIcon />, path: '/proveedores' },
-  { text: 'Movimientos', icon: <SwapHorizIcon />, path: '/movimientos' },
-  { text: 'Órdenes de Compra', icon: <ReceiptIcon />, path: '/ordenes-compra' },
-  { text: 'Reportes', icon: <AssessmentIcon />, path: '/reportes' },
+  { key: '/', label: 'Consulta Rapida', icon: <AppstoreOutlined /> },
+  { key: '/ventas/nueva', label: 'Nueva Venta', icon: <ShoppingCartOutlined /> },
+  { key: '/productos', label: 'Productos', icon: <InboxOutlined /> },
+  { key: '/ventas', label: 'Historial Ventas', icon: <ShopOutlined /> },
+  { key: '/categorias', label: 'Categorias', icon: <TagsOutlined /> },
+  { key: '/proveedores', label: 'Proveedores', icon: <TruckOutlined /> },
+  { key: '/movimientos', label: 'Movimientos', icon: <SwapOutlined /> },
+  { key: '/ordenes-compra', label: 'Ordenes de Compra', icon: <AppstoreOutlined /> },
+  { key: '/reportes', label: 'Reportes', icon: <BarChartOutlined /> }
 ];
 
 const Layout = ({ children }) => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { productosStockBajo } = useApp();
+  const { productosStockBajo, ultimoBackup, setUltimoBackup } = useApp();
+  const [collapsed, setCollapsed] = useState(false);
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
-  };
+  const selected = useMemo(() => {
+    const found = menuItems.find((i) => location.pathname === i.key || location.pathname.startsWith(`${i.key}/`));
+    return [found ? found.key : '/'];
+  }, [location.pathname]);
 
-  const handleNavigation = (path) => {
-    navigate(path);
-    if (isMobile) {
-      setMobileOpen(false);
+  useEffect(() => {
+    if (!window.desktopApi?.onBackupEvent || !window.desktopApi?.getBackupStatus) {
+      return;
     }
-  };
 
-  const drawer = (
-    <div>
-      <Toolbar sx={{ backgroundColor: 'primary.main', color: 'white' }}>
-        <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 'bold' }}>
-          🏍️ MotoRepuestos
-        </Typography>
-      </Toolbar>
-      <Divider />
-      <List>
-        {menuItems.map((item) => (
-          <ListItem key={item.text} disablePadding>
-            <ListItemButton
-              selected={location.pathname === item.path}
-              onClick={() => handleNavigation(item.path)}
-              sx={{
-                '&.Mui-selected': {
-                  backgroundColor: 'primary.light',
-                  color: 'white',
-                  '& .MuiListItemIcon-root': {
-                    color: 'white',
-                  },
-                },
-                '&.Mui-selected:hover': {
-                  backgroundColor: 'primary.main',
-                },
-              }}
-            >
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.text} />
-            </ListItemButton>
-          </ListItem>
-        ))}
-      </List>
-    </div>
-  );
+    window.desktopApi.getBackupStatus().then((status) => {
+      if (status?.lastBackupAt) {
+        setUltimoBackup(status.lastBackupAt);
+      }
+    });
+
+    window.desktopApi.onBackupEvent((payload) => {
+      if (payload?.timestamp) {
+        setUltimoBackup(payload.timestamp);
+      }
+    });
+  }, [setUltimoBackup]);
 
   return (
-    <Box sx={{ display: 'flex' }}>
-      <AppBar
-        position="fixed"
-        sx={{
-          width: { md: `calc(100% - ${drawerWidth}px)` },
-          ml: { md: `${drawerWidth}px` },
-        }}
-      >
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="abrir menú"
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ mr: 2, display: { md: 'none' } }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-            Sistema de Inventario
-          </Typography>
-
-          <Tooltip title="Productos con stock bajo">
-            <IconButton color="inherit" onClick={() => navigate('/productos/busqueda')}>
-              <Badge badgeContent={productosStockBajo.length} color="error">
-                <WarningIcon />
+    <AntLayout style={{ minHeight: '100vh' }}>
+      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} width={250} theme="dark" style={{ background: '#1a2744' }}>
+        <div style={{ color: 'white', padding: 16, fontWeight: 700, fontSize: 18 }}>Almacen Repuestos</div>
+        <Menu
+          theme="dark"
+          mode="inline"
+          selectedKeys={selected}
+          items={menuItems}
+          onClick={({ key }) => navigate(key)}
+          style={{ background: '#1a2744' }}
+        />
+      </Sider>
+      <AntLayout>
+        <Header style={{ background: '#fff', padding: '0 16px', borderBottom: '1px solid #e5e7eb' }}>
+          <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+            <Typography.Title level={4} style={{ margin: 0, color: '#1a2744' }}>
+              Sistema de Gestion de Repuestos
+            </Typography.Title>
+            <Space>
+              <Badge count={productosStockBajo.length} showZero color="#f59e0b">
+                <Typography.Text strong>Stock bajo</Typography.Text>
               </Badge>
-            </IconButton>
-          </Tooltip>
-        </Toolbar>
-      </AppBar>
-
-      <Box
-        component="nav"
-        sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }}
-      >
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true,
-          }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
-          }}
-        >
-          {drawer}
-        </Drawer>
-        <Drawer
-          variant="permanent"
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
-          }}
-          open
-        >
-          {drawer}
-        </Drawer>
-      </Box>
-
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          p: 3,
-          width: { md: `calc(100% - ${drawerWidth}px)` },
-          minHeight: '100vh',
-          backgroundColor: 'background.default',
-        }}
-      >
-        <Toolbar />
-        {children}
-      </Box>
-    </Box>
+              <Typography.Text>{dayjs().format('DD/MM/YYYY HH:mm')}</Typography.Text>
+            </Space>
+          </Space>
+        </Header>
+        <Content style={{ margin: 16 }}>
+          <div className="page-enter" style={{ background: '#fff', padding: 16, borderRadius: 12, minHeight: 500 }}>{children}</div>
+        </Content>
+        <Footer style={{ textAlign: 'center' }}>
+          Ultimo backup: {ultimoBackup ? dayjs(ultimoBackup).format('DD/MM/YYYY HH:mm') : 'Sin registro'}
+        </Footer>
+      </AntLayout>
+    </AntLayout>
   );
 };
 

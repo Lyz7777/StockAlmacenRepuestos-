@@ -1,0 +1,51 @@
+{
+  "name": "almacen-repuestos-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "concurrently \"cd frontend && npm start\" \"wait-on http://localhost:3000 && electron .\"",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "echo Compila backend con Maven y genera backend/target/inventario-motos-1.0.0.jar",
+    "dist": "npm run build:frontend && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3",
+    "wait-on": "^8.0.2"
+  },
+  "build": {
+    "appId": "com.almacen.repuestos",
+    "productName": "Almacen Repuestos",
+    "files": [
+      "electron/**/*",
+      "frontend/build/**/*",
+      "backend/target/inventario-motos-1.0.0.jar"
+    ],
+    "extraResources": [
+      {
+        "from": "backend/target/inventario-motos-1.0.0.jar",
+        "to": "backend/inventario-motos.jar"
+      },
+      {
+        "from": "backend/inventario_motos.db",
+        "to": "backend/inventario_motos.db"
+      },
+      {
+        "from": "electron/config.json",
+        "to": "config.json"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}

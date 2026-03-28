@@ -1,0 +1,5 @@
+{
+  "backupPath": "C:/AlmacenBackups",
+  "backupIntervalHours": 24,
+  "connectivityHost": "8.8.8.8"
+}

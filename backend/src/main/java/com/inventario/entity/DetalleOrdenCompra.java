@@ -41,16 +41,4 @@ public class DetalleOrdenCompra {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal precioCompra;
 }
-package com.inventario;
-
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-@SpringBootApplication
-public class InventarioMotosApplication {
-
-    public static void main(String[] args) {
-        SpringApplication.run(InventarioMotosApplication.class, args);
-    }
-}
 

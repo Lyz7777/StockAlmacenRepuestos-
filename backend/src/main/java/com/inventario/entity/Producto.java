@@ -16,6 +16,7 @@ import java.util.List;
     @Index(name = "idx_producto_codigo_interno", columnList = "codigoInterno"),
     @Index(name = "idx_producto_marca", columnList = "marca"),
     @Index(name = "idx_producto_modelo", columnList = "modeloCompatible"),
+    @Index(name = "idx_producto_modelos_compatibles", columnList = "modelosCompatibles"),
     @Index(name = "idx_producto_stock", columnList = "stockActual")
 })
 @Data
@@ -49,6 +50,10 @@ public class Producto {
     @Column(length = 200)
     private String modeloCompatible;
 
+    @Size(max = 2000, message = "Los modelos compatibles no pueden exceder 2000 caracteres")
+    @Column(length = 2000)
+    private String modelosCompatibles;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
@@ -57,6 +62,14 @@ public class Producto {
     @DecimalMin(value = "0.0", inclusive = true, message = "El precio debe ser mayor o igual a 0")
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal precioVenta;
+
+    @DecimalMin(value = "0.0", inclusive = true, message = "El precio de compra debe ser mayor o igual a 0")
+    @Column(precision = 12, scale = 2)
+    private BigDecimal precioCompra;
+
+    @Size(max = 20, message = "La unidad no puede exceder 20 caracteres")
+    @Column(length = 20)
+    private String unidad;
 
     @NotNull(message = "El stock actual es obligatorio")
     @Min(value = 0, message = "El stock no puede ser negativo")

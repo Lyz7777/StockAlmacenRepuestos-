@@ -1,21 +1,14 @@
-{
+﻿{
   "name": "inventario-motos-frontend",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "dependencies": {
-    "@emotion/react": "^11.11.3",
-    "@emotion/styled": "^11.11.0",
-    "@mui/icons-material": "^5.15.6",
-    "@mui/material": "^5.15.6",
-    "@mui/x-data-grid": "^6.19.2",
-    "@mui/x-date-pickers": "^6.19.2",
+    "@ant-design/icons": "^5.6.1",
+    "antd": "^5.27.1",
     "axios": "^1.6.5",
-    "chart.js": "^4.4.1",
     "dayjs": "^1.11.10",
     "react": "^18.2.0",
-    "react-chartjs-2": "^5.2.0",
     "react-dom": "^18.2.0",
-    "react-hot-toast": "^2.4.1",
     "react-router-dom": "^6.21.3",
     "react-scripts": "5.0.1"
   },
@@ -45,4 +38,3 @@
   },
   "proxy": "http://localhost:8080"
 }
-

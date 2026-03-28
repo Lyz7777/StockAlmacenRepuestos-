@@ -2,7 +2,6 @@ package com.inventario.util;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
-import com.google.zxing.WriterException;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.oned.Code128Writer;
@@ -90,7 +89,7 @@ public class BarcodeGenerator {
             byte[] imageBytes = outputStream.toByteArray();
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(imageBytes);
 
-        } catch (WriterException | IOException e) {
+        } catch (IOException e) {
             throw new RuntimeException("Error al generar imagen del código de barras: " + e.getMessage(), e);
         }
     }
