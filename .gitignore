@@ -1,0 +1,19 @@
+# Build output
+backend/target/
+target/
+dist/
+build/
+frontend/build/
+
+# Dependencies
+node_modules/
+
+# Local data and secrets
+*.db
+.env
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
